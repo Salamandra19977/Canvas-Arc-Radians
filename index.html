@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Canvas: Arc & Radians — приклади значень</title>
+  <style>
+    body{font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial;display:flex;gap:1rem;margin:1rem}
+    .panel{width:420px;max-width:40vw}
+    canvas{background:#fff;border:1px solid #ddd;border-radius:8px;width:640px;height:640px}
+    label{display:block;margin-top:0.5rem}
+    .btns{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+    button{padding:6px 8px;border-radius:6px;border:1px solid #bbb;background:#fafafa;cursor:pointer}
+    .small{font-size:0.9rem;color:#333}
+    input[type=text]{width:100%;padding:6px;border-radius:6px;border:1px solid #ccc}
+    .examples{margin-top:0.6rem;font-size:0.95rem}
+  </style>
+</head>
+<body>
+  <div class="panel">
+    <h2>Canvas: дуга, радіани й приклади</h2>
+    <div class="small">Введіть кут або натисніть кнопку-приклад. Підтримуються: числа, вирази з <code>pi</code> (наприклад <code>pi/4</code>, <code>3*pi/2</code>), від'ємні значення, та значення > 2π.</div>
+
+    <label>Кут (рядок): <input id="angleInput" value="pi/3" /></label>
+    <div class="btns">
+      <button data-val="0">0</button>
+      <button data-val="pi/6">π/6</button>
+      <button data-val="pi/4">π/4</button>
+      <button data-val="pi/3">π/3</button>
+      <button data-val="pi/2">π/2</button>
+      <button data-val="pi">π</button>
+      <button data-val="3*pi/2">3π/2</button>
+      <button data-val="2*pi">2π</button>
+      <button data-val="-pi/4">-π/4</button>
+      <button data-val="5*pi/3">5π/3</button>
+      <button id="randomBtn">Random</button>
+    </div>
+
+    <label>Слайдер (номер радіан): <input id="angleRange" type="range" min="-12.566" max="12.566" step="0.01" value="1.0472" /></label>
+    <div class="small">Поточне значення: <span id="currentRad">1.0472</span> rad — <span id="currentDeg">60</span>°</div>
+
+    <div class="examples">
+      <strong>Підтримувані формати вводу:</strong>
+      <ul>
+        <li><code>0</code>, <code>1.5708</code> (десяткові)</li>
+        <li><code>pi</code>, <code>pi/2</code>, <code>3*pi/4</code></li>
+        <li><code>-pi/6</code> (від'ємні кути)</li>
+        <li><code>2*pi + pi/3</code> (більше 2π)</li>
+      </ul>
+    </div>
+
+    <div style="margin-top:10px"><button id="drawBtn">Намалювати</button> <button id="resetBtn">Скинути масштаб</button></div>
+
+    <p class="small" style="margin-top:10px">Показано: одиничне коло (радіус = 1), вісь x — вправо, вісь y — вгору. Червона дуга — напрям проти годинникової стрілки (позитивні радіани); зелені позначки — важливі кути.</p>
+  </div>
+
+  <div>
+    <canvas id="c" width="640" height="640"></canvas>
+  </div>
+
+<script>
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+const W = canvas.width, H = canvas.height;
+let cx = W/2, cy = H/2, scale = 200;
+
+function clear(){ ctx.clearRect(0,0,W,H); ctx.fillStyle='#fbfbfb'; ctx.fillRect(0,0,W,H); }
+
+function drawGrid(){
+  ctx.save();
+  ctx.translate(cx,cy);
+  ctx.lineWidth = 2;
+  ctx.strokeStyle = '#111';
+  // x
+  ctx.beginPath(); ctx.moveTo(-W,0); ctx.lineTo(W,0); ctx.stroke();
+  // y
+  ctx.beginPath(); ctx.moveTo(0,-H); ctx.lineTo(0,H); ctx.stroke();
+  ctx.restore();
+}
+
+function drawCircle(){
+  ctx.save(); ctx.translate(cx,cy);
+  ctx.beginPath(); ctx.lineWidth = 6; ctx.strokeStyle = '#000';
+  ctx.arc(0,0,scale,0,Math.PI*2); ctx.stroke();
+  ctx.restore();
+}
+
+function label(text,x,y,align='center'){
+  ctx.save(); ctx.translate(cx,cy); ctx.font='18px system-ui'; ctx.fillStyle='#111'; ctx.textAlign = align; ctx.textBaseline='middle';
+  ctx.fillText(text, x*scale, -y*scale);
+  ctx.restore();
+}
+
+function drawTicks(){
+  ctx.save(); ctx.translate(cx,cy);
+  ctx.lineWidth = 2; ctx.strokeStyle='#2a2a2a';
+  const pts = [0,Math.PI/6,Math.PI/4,Math.PI/3,Math.PI/2,2*Math.PI/3,3*Math.PI/4,5*Math.PI/6,Math.PI,7*Math.PI/6,5*Math.PI/4,4*Math.PI/3,3*Math.PI/2,5*Math.PI/3,7*Math.PI/4,11*Math.PI/6];
+  pts.forEach(a=>{
+    const x = Math.cos(a)*scale, y = Math.sin(a)*scale;
+    ctx.beginPath(); ctx.moveTo(x*0.98,y*0.98); ctx.lineTo(x*1.02,y*1.02); ctx.stroke();
+  });
+  ctx.restore();
+}
+
+function drawArc(angle){
+  ctx.save(); ctx.translate(cx,cy);
+  ctx.beginPath(); ctx.lineWidth = 8; ctx.strokeStyle = '#d33';
+  if(angle >= 0){
+    ctx.arc(0,0,scale,0,angle);
+  } else {
+    ctx.arc(0,0,scale,0,angle,true);
+  }
+  ctx.stroke();
+  ctx.beginPath(); ctx.lineWidth = 4; ctx.strokeStyle='#d33';
+  ctx.moveTo(0,0); ctx.lineTo(Math.cos(angle)*scale, Math.sin(angle)*scale); ctx.stroke();
+  ctx.beginPath(); ctx.fillStyle='#111'; ctx.arc(Math.cos(angle)*scale, Math.sin(angle)*scale,6,0,Math.PI*2); ctx.fill();
+  ctx.restore();
+}
+
+function drawAngleText(angle){
+  const deg = (angle*180/Math.PI).toFixed(2);
+  ctx.save(); ctx.fillStyle='#000'; ctx.font='20px system-ui';
+  ctx.fillText(`θ = ${angle.toFixed(4)} rad  = ${deg}°`, 10, 24);
+  ctx.restore();
+}
+
+function drawAxisLabels(){
+  label('x', 1.08, 0, 'left');
+  label('y', 0, 1.08, 'center');
+}
+
+function render(angle){
+  clear(); drawGrid(); drawCircle(); drawTicks(); drawArc(angle); drawAxisLabels(); drawAngleText(angle);
+}
+
+function parseAngle(str){
+  str = str.trim().toLowerCase();
+  if(!/^[0-9pi\s\+\-\*\/\(\)\.]+$/.test(str)) throw new Error('Недопустимі символи');
+  str = str.replace(/pi/g,'(Math.PI)');
+  try{
+    const fn = new Function(`return (${str});`);
+    const val = Number(fn());
+    if(!isFinite(val)) throw new Error('Неприпустиме значення');
+    return val;
+  } catch(e){ throw new Error('Не вдалося розпарсити вираз'); }
+}
+
+const angleInput = document.getElementById('angleInput');
+const angleRange = document.getElementById('angleRange');
+const currentRad = document.getElementById('currentRad');
+const currentDeg = document.getElementById('currentDeg');
+const drawBtn = document.getElementById('drawBtn');
+const resetBtn = document.getElementById('resetBtn');
+
+document.querySelectorAll('[data-val]').forEach(b=>{ b.addEventListener('click',()=>{ angleInput.value = b.dataset.val; drawFromInput(); }) });
+
+document.getElementById('randomBtn').addEventListener('click',()=>{
+  const r = (Math.random()*8 - 4) * Math.PI/2; angleInput.value = r.toFixed(4); drawFromInput();
+});
+
+function setUIAngle(angle){
+  angleRange.value = angle;
+  currentRad.textContent = Number(angle).toFixed(4);
+  currentDeg.textContent = (angle*180/Math.PI).toFixed(2);
+}
+
+function drawFromInput(){
+  try{
+    const a = parseAngle(angleInput.value);
+    render(a);
+    setUIAngle(a);
+  } catch(e){ alert(e.message); }
+}
+
+angleRange.addEventListener('input', ()=>{
+  const a = Number(angleRange.value);
+  angleInput.value = a.toFixed(4);
+  render(a);
+  setUIAngle(a);
+});
+
+drawBtn.addEventListener('click', drawFromInput);
+resetBtn.addEventListener('click', ()=>{ scale = 200; cx = W/2; cy = H/2; render( Number(angleRange.value) ); });
+
+let dragging=false, last=null;
+canvas.addEventListener('mousedown', (e)=>{ dragging=true; last=[e.clientX,e.clientY]; });
+window.addEventListener('mouseup', ()=>{ dragging=false; last=null; });
+window.addEventListener('mousemove', (e)=>{ if(!dragging) return; const dx=e.clientX-last[0], dy=e.clientY-last[1]; cx+=dx; cy+=dy; last=[e.clientX,e.clientY]; render(Number(angleRange.value)); });
+canvas.addEventListener('wheel',(e)=>{ e.preventDefault(); const delta = -e.deltaY; const factor = delta>0?1.07:0.93; scale *= factor; render(Number(angleRange.value)); });
+
+try{ drawFromInput(); } catch(e){ render(1.0472); }
+</script>
+</body>
+</html>
